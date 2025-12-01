@@ -35,6 +35,7 @@ export interface GoalPlan {
   total_duration: string;
   user_situation_summary: string; // Captured user context/constraints
   phases: GoalPhase[];
+  grounding_sources?: { title: string; url: string }[]; // New: For Google Search results
 }
 
 export interface ChatMessage {

@@ -6,6 +6,7 @@ import { Icons } from '../constants';
 interface MindMapProps {
   plans: GoalPlan[];
   onAddTask: (taskTitle: string, taskMeaning: string) => void;
+  onModifyPlan: (plan: GoalPlan) => void;
 }
 
 // Internal component for rendering a single plan's D3 visualization
@@ -117,7 +118,7 @@ const GoalMapVisualization: React.FC<{ plan: GoalPlan; onAddTask: (t: string, m:
   );
 };
 
-const MindMap: React.FC<MindMapProps> = ({ plans, onAddTask }) => {
+const MindMap: React.FC<MindMapProps> = ({ plans, onAddTask, onModifyPlan }) => {
   const [expandedId, setExpandedId] = useState<string | null>(plans.length > 0 ? plans[plans.length - 1].goal_id : null);
 
   const toggleExpand = (id: string) => {
@@ -142,31 +143,59 @@ const MindMap: React.FC<MindMapProps> = ({ plans, onAddTask }) => {
             Strategy Map ({plans.length} Goals)
          </h3>
          <span className="text-xs text-slate-400 mt-1 block">
-           Click headers to expand/collapse. Click task nodes (○) to add to Today's Focus.
+           Click headers to expand/collapse. Use "Adjust with AI" to refine plans using the latest web info.
          </span>
       </div>
 
       {plans.map((plan) => (
         <div key={plan.goal_id} className="bg-white rounded-xl border border-slate-200 shadow-sm transition-all hover:shadow-md">
-          <button 
-            onClick={() => toggleExpand(plan.goal_id)}
+          <div 
             className={`w-full flex items-center justify-between p-5 text-left transition-colors ${expandedId === plan.goal_id ? 'bg-slate-50 rounded-t-xl' : 'rounded-xl hover:bg-slate-50'}`}
           >
-            <div>
+            <div className="flex-1 cursor-pointer" onClick={() => toggleExpand(plan.goal_id)}>
               <h4 className="font-bold text-lg text-slate-800">{plan.user_objective}</h4>
               <p className="text-sm text-slate-500 mt-1 line-clamp-1">{plan.meaning}</p>
             </div>
-            <div className={`p-2 rounded-full bg-white border border-slate-200 text-slate-400 transition-transform duration-200 ${expandedId === plan.goal_id ? 'rotate-180' : ''}`}>
-               <Icons.ChevronDown className="w-5 h-5" />
+            
+            <div className="flex items-center gap-3">
+                <button 
+                    onClick={() => onModifyPlan(plan)}
+                    className="flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:text-brand-600 hover:border-brand-200 transition-colors shadow-sm"
+                >
+                    <Icons.Sparkles className="w-3 h-3" />
+                    Adjust with AI
+                </button>
+                <button 
+                   onClick={() => toggleExpand(plan.goal_id)}
+                   className={`p-2 rounded-full bg-white border border-slate-200 text-slate-400 transition-transform duration-200 ${expandedId === plan.goal_id ? 'rotate-180' : ''}`}
+                >
+                   <Icons.ChevronDown className="w-5 h-5" />
+                </button>
             </div>
-          </button>
+          </div>
           
           {expandedId === plan.goal_id && (
              <div className="animate-fade-in">
                {plan.user_situation_summary && (
-                   <div className="px-5 py-3 bg-amber-50 border-y border-amber-100 text-amber-900 text-sm">
-                        <span className="font-bold uppercase text-xs tracking-wide text-amber-700 block mb-1">User Context</span>
-                        {plan.user_situation_summary}
+                   <div className="px-5 py-3 bg-amber-50 border-y border-amber-100 text-amber-900 text-sm flex flex-col gap-2">
+                        <div>
+                            <span className="font-bold uppercase text-xs tracking-wide text-amber-700 block mb-1">User Context</span>
+                            {plan.user_situation_summary}
+                        </div>
+                        {plan.grounding_sources && plan.grounding_sources.length > 0 && (
+                            <div className="mt-2 pt-2 border-t border-amber-200/50">
+                                <span className="font-bold uppercase text-xs tracking-wide text-amber-700 block mb-1">Methodology Sources (Google Search)</span>
+                                <ul className="list-disc pl-4 space-y-1">
+                                    {plan.grounding_sources.map((source, idx) => (
+                                        <li key={idx}>
+                                            <a href={source.url} target="_blank" rel="noreferrer" className="text-amber-700 underline hover:text-amber-900">
+                                                {source.title || source.url}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                    </div>
                )}
                <GoalMapVisualization plan={plan} onAddTask={onAddTask} />

@@ -21,6 +21,7 @@ const App: React.FC = () => {
   const [plans, setPlans] = useState<GoalPlan[]>([]);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isGeneratingTasks, setIsGeneratingTasks] = useState(false);
+  const [activeModificationPlan, setActiveModificationPlan] = useState<GoalPlan | null>(null);
 
   // Handlers
   const handleTaskComplete = (id: string) => {
@@ -43,7 +44,17 @@ const App: React.FC = () => {
   };
 
   const handlePlanGenerated = (plan: GoalPlan) => {
-    setPlans(prev => [...prev, plan]);
+    // If we were modifying a plan, replace the old one with the new one using ID match
+    // Otherwise add to list
+    setPlans(prev => {
+        const exists = prev.find(p => p.goal_id === plan.goal_id);
+        if (exists) {
+            return prev.map(p => p.goal_id === plan.goal_id ? plan : p);
+        }
+        return [...prev, plan];
+    });
+    
+    setActiveModificationPlan(null); // Clear modification context
     setView(ViewState.VISION);
   };
 
@@ -58,6 +69,11 @@ const App: React.FC = () => {
     };
     setTasks(prev => [...prev, newTask]);
     setView(ViewState.TODAY); // Switch back to do the task
+  };
+
+  const handleModifyPlan = (plan: GoalPlan) => {
+      setActiveModificationPlan(plan);
+      setView(ViewState.CHAT);
   };
 
   const handleGenerateTop3 = async () => {
@@ -119,7 +135,10 @@ const App: React.FC = () => {
               <span className="hidden lg:block">Vision Map</span>
             </button>
             <button 
-                onClick={() => setView(ViewState.CHAT)}
+                onClick={() => {
+                    setView(ViewState.CHAT);
+                    setActiveModificationPlan(null); // Reset if clicking sidebar
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all ${view === ViewState.CHAT ? 'bg-brand-50 text-brand-700 font-medium' : 'text-slate-500 hover:bg-slate-50'}`}
             >
               <Icons.MessageSquare className="w-6 h-6" />
@@ -258,14 +277,14 @@ const App: React.FC = () => {
             {/* Vision View */}
             {view === ViewState.VISION && (
                 <div className="h-full">
-                    <MindMap plans={plans} onAddTask={addTaskFromMap} />
+                    <MindMap plans={plans} onAddTask={addTaskFromMap} onModifyPlan={handleModifyPlan} />
                 </div>
             )}
 
             {/* Chat View */}
             {view === ViewState.CHAT && (
                 <div className="h-full max-w-4xl mx-auto">
-                    <ChatInterface onPlanGenerated={handlePlanGenerated} />
+                    <ChatInterface onPlanGenerated={handlePlanGenerated} activePlanContext={activeModificationPlan} />
                 </div>
             )}
 
